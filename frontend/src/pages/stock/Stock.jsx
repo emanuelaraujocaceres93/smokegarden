@@ -3,10 +3,31 @@ import { supabase } from '../../lib/supabase'
 import toast from 'react-hot-toast'
 import PageHeader from '../../components/ui/PageHeader'
 
+const CATEGORIAS_PREDEFINIDAS = [
+  'Sem categoria',
+  'Peças de Compressor',
+  'Peças de Motosserra',
+  'Peças de Roçadeira',
+  'Velas',
+  'Filtros',
+  'Correias',
+  'Rolamentos',
+  'Carburador',
+  'Embreagem',
+  'Elétrica',
+  'Solda',
+  'Juntas e Vedantes',
+  'Lubrificantes',
+  'Acessórios',
+  'Serviços',
+  'Outros'
+]
+
 const emptyForm = {
   tipo: 'produto',
   nome: '',
   descricao: '',
+  categoria: 'Sem categoria',
   valor: '',
   quantidade: 0,
   estoque_minimo: 5,
@@ -65,6 +86,7 @@ export default function Stock() {
       tipo: item.tipo,
       nome: item.nome || '',
       descricao: item.descricao || '',
+      categoria: item.categoria || 'Sem categoria',
       valor: item.valor ?? '',
       quantidade: item.quantidade ?? 0,
       estoque_minimo: item.estoque_minimo ?? 5,
@@ -115,6 +137,7 @@ export default function Stock() {
       tipo: form.tipo,
       nome: form.nome.trim(),
       descricao: form.descricao.trim() || null,
+      categoria: form.categoria || 'Sem categoria',
       valor: Number(form.valor) || 0,
       quantidade: Number(form.quantidade) || 0,
       estoque_minimo: Number(form.estoque_minimo) || 5,
@@ -271,6 +294,18 @@ export default function Stock() {
               <div className="form-group">
                 <label>Descrição</label>
                 <textarea className="form-textarea" rows="3" value={form.descricao} onChange={(e) => setForm({ ...form, descricao: e.target.value })} />
+              </div>
+
+              <div className="form-group">
+                <label>Categoria</label>
+                <select className="form-select" value={form.categoria || 'Sem categoria'} onChange={(e) => setForm({ ...form, categoria: e.target.value })}>
+                  {CATEGORIAS_PREDEFINIDAS.map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+                <small style={{ color: '#666', display: 'block', marginTop: '4px', fontSize: '12px' }}>
+                  Esta categoria será usada para filtrar produtos no site público
+                </small>
               </div>
 
               <div className="form-group">

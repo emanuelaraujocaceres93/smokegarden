@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
 import { ShoppingBag, MapPin, Plus, Minus, Trash2, Star, X, User } from 'lucide-react';
@@ -10,6 +10,7 @@ export default function PublicMenu() {
   const [produtos, setProdutos] = useState([]);
   const [servicos, setServicos] = useState([]);
   const [categoriaSelecionada, setCategoriaSelecionada] = useState('todos');
+  const [searchTerm, setSearchTerm] = useState('');
   const [cart, setCart] = useState([]);
   const [cartCount, setCartCount] = useState(0);
   const [showCart, setShowCart] = useState(false);
@@ -445,11 +446,41 @@ export default function PublicMenu() {
     }
   }
 
-  const itensExibir = categoriaSelecionada === 'todos' 
-    ? [...produtos, ...servicos].sort((a, b) => a.nome.localeCompare(b.nome))
-    : categoriaSelecionada === 'produtos' 
-      ? produtos 
-      : servicos;
+  // Extrair categorias únicas dos produtos (para os botões de filtro dinâmicos)
+  const categoriasUnicas = useMemo(() => {
+    const cats = new Set();
+    [...produtos, ...servicos].forEach((item) => {
+      const cat = item.categoria || 'Sem categoria';
+      if (cat && cat.trim()) cats.add(cat);
+    });
+    return ['todos', ...Array.from(cats).sort()];
+  }, [produtos, servicos]);
+
+  // Filtrar itens por categoria + busca em tempo real
+  const itensExibir = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    
+    let filtrados;
+    if (categoriaSelecionada === 'todos') {
+      filtrados = [...produtos, ...servicos];
+    } else {
+      filtrados = [...produtos, ...servicos].filter(
+        (item) => (item.categoria || 'Sem categoria') === categoriaSelecionada
+      );
+    }
+
+    if (!term) {
+      return filtrados.sort((a, b) => a.nome.localeCompare(b.nome));
+    }
+
+    return filtrados
+      .filter((item) => {
+        const nome = (item.nome || '').toLowerCase();
+        const descricao = (item.descricao || '').toLowerCase();
+        return nome.includes(term) || descricao.includes(term);
+      })
+      .sort((a, b) => a.nome.localeCompare(b.nome));
+  }, [produtos, servicos, categoriaSelecionada, searchTerm]);
 
   const cardStyle = {
     backgroundColor: '#2a2a2a',
@@ -506,7 +537,7 @@ export default function PublicMenu() {
         backgroundColor: '#2a2a2a', 
         padding: '12px 20px',
         display: 'flex', 
-        justifyContent: 'center', 
+        flexDirection: 'column',
         gap: '12px', 
         flexWrap: 'wrap',
         borderBottom: '1px solid #333',
@@ -514,44 +545,82 @@ export default function PublicMenu() {
         top: 0,
         zIndex: 100
       }}>
-        {['todos', 'produtos', 'servicos'].map((cat) => (
+        {/* Barra de pesquisa */}
+        <div style={{ width: '100%', maxWidth: '600px', margin: '0 auto' }}>
+          <input
+            type="text"
+            placeholder="🔍 Buscar produtos..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '10px 16px',
+              borderRadius: '24px',
+              border: '1px solid #444',
+              backgroundColor: '#1a1a1a',
+              color: 'white',
+              fontSize: '14px',
+              boxSizing: 'border-box'
+            }}
+          />
+        </div>
+
+        {/* Botões de filtro por categoria */}
+        <div style={{ 
+          display: 'flex', 
+          justifyContent: 'center', 
+          gap: '8px', 
+          flexWrap: 'wrap',
+          marginTop: '4px'
+        }}>
+          {categoriasUnicas.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setCategoriaSelecionada(cat)}
+              style={{
+                padding: '6px 16px',
+                backgroundColor: categoriaSelecionada === cat ? '#D95A1A' : 'transparent',
+                color: 'white',
+                border: categoriaSelecionada === cat ? 'none' : '1px solid #444',
+                borderRadius: '20px',
+                cursor: 'pointer',
+                fontSize: '13px',
+                fontWeight: '500',
+                transition: 'all 0.2s ease',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              {cat === 'todos' && '📦 Todos'}
+              {cat !== 'todos' && cat}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ 
+          display: 'flex', 
+          justifyContent: 'flex-end', 
+          gap: '12px',
+          marginTop: '4px'
+        }}>
           <button
-            key={cat}
-            onClick={() => setCategoriaSelecionada(cat)}
+            onClick={() => setShowCart(true)}
             style={{
               padding: '8px 20px',
-              backgroundColor: categoriaSelecionada === cat ? '#D95A1A' : 'transparent',
+              backgroundColor: '#22c55e',
               color: 'white',
-              border: categoriaSelecionada === cat ? 'none' : '1px solid #444',
+              border: 'none',
               borderRadius: '20px',
               cursor: 'pointer',
-              fontWeight: '500',
-              transition: 'all 0.2s ease'
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontWeight: '500'
             }}
           >
-            {cat === 'todos' && '📦 Todos'}
-            {cat === 'produtos' && '🛒 Produtos'}
-            {cat === 'servicos' && '🔧 Serviços'}
+            <ShoppingBag size={18} />
+            Carrinho {cartCount > 0 && `(${cartCount})`}
           </button>
-        ))}
-        <button
-          onClick={() => setShowCart(true)}
-          style={{
-            padding: '8px 20px',
-            backgroundColor: '#22c55e',
-            color: 'white',
-            border: 'none',
-            borderRadius: '20px',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            fontWeight: '500'
-          }}
-        >
-          <ShoppingBag size={18} />
-          Carrinho {cartCount > 0 && `(${cartCount})`}
-        </button>
+        </div>
       </div>
 
       <div style={{ padding: '40px 20px', maxWidth: '1280px', margin: '0 auto' }}>
