@@ -509,10 +509,21 @@ export default function PublicMenu() {
     <div key={refreshKey} style={{ backgroundColor: '#1a1a1a', minHeight: '100vh' }}>
       <header style={{ 
         backgroundColor: '#D95A1A', 
-        padding: '30px 20px', 
+        padding: '20px 20px', 
         textAlign: 'center',
         backgroundImage: 'linear-gradient(135deg, #D95A1A 0%, #b84a14 100%)'
       }}>
+        <img 
+          src="/logo.jpeg"
+          alt="Smoke Garden Logo"
+          style={{ 
+            width: '120px', 
+            height: 'auto', 
+            marginBottom: '12px', 
+            borderRadius: '12px',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.3)'
+          }}
+        />
         <h1 style={{ color: 'white', fontSize: '32px', margin: 0, letterSpacing: '-0.5px' }}>SMOKE GARDEN</h1>
         <p style={{ color: '#FFD700', margin: '8px 0 0', fontSize: '14px', fontWeight: '500' }}>
           Mecânica Especializada 2 Tempos
