@@ -517,11 +517,14 @@ export default function PublicMenu() {
           src="/logo.jpeg"
           alt="Smoke Garden Logo"
           style={{ 
-            width: '120px', 
+            maxWidth: '25vw',        /* Responsivo: 25% da largura da tela */
+            width: '180px',          /* Tamanho base/minimo */
             height: 'auto', 
             marginBottom: '12px', 
+            marginLeft: 'auto',      /* Centralizar horizontalmente */
+            marginRight: 'auto',
             borderRadius: '12px',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.3)'
+            boxShadow: '0 4px 12px rgba(0,0,10,0.3)'
           }}
         />
         <h1 style={{ color: 'white', fontSize: '32px', margin: 0, letterSpacing: '-0.5px' }}>SMOKE GARDEN</h1>
