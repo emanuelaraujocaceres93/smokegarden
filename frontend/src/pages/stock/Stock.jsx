@@ -1,33 +1,13 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react'
+import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
 import toast from 'react-hot-toast'
 import PageHeader from '../../components/ui/PageHeader'
-
-const CATEGORIAS_PREDEFINIDAS = [
-  'Sem categoria',
-  'Peças de Compressor',
-  'Peças de Motosserra',
-  'Peças de Roçadeira',
-  'Velas',
-  'Filtros',
-  'Correias',
-  'Rolamentos',
-  'Carburador',
-  'Embreagem',
-  'Elétrica',
-  'Solda',
-  'Juntas e Vedantes',
-  'Lubrificantes',
-  'Acessórios',
-  'Serviços',
-  'Outros'
-]
 
 const emptyForm = {
   tipo: 'produto',
   nome: '',
   descricao: '',
-  categoria: 'Sem categoria',
+  categoria: '',
   valor: '',
   quantidade: 0,
   estoque_minimo: 5,
@@ -41,6 +21,7 @@ const formatCurrency = (value) =>
 
 export default function Stock() {
   const fileInputRef = useRef(null)
+  const newCategoriaRef = useRef(null)
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
@@ -49,10 +30,14 @@ export default function Stock() {
   const [typeFilter, setTypeFilter] = useState('todos')
   const [form, setForm] = useState(emptyForm)
   const [uploading, setUploading] = useState(false)
+  const [categorias, setCategorias] = useState([])
+  const [showModalCategories, setShowModalCategories] = useState(false)
+  const [categoriaDigitada, setCategoriaDigitada] = useState('')
 
   useEffect(() => {
     fetchItems()
-  }, [])
+    fetchCategorias()
+  }, [fetchCategorias, fetchItems])
 
   async function fetchItems() {
     setLoading(true)
@@ -63,6 +48,86 @@ export default function Stock() {
       setItems(data || [])
     }
     setLoading(false)
+  }
+
+  const fetchCategorias = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('estoque')
+        .select('categoria')
+        .not('categoria', 'is', null)
+      if (error) throw error
+      
+      // Coletar categorias únicas dos itens
+      const cats = new Set()
+      (data || []).forEach((item) => {
+        if (item.categoria && item.categoria.trim()) {
+          cats.add(item.categoria.trim())
+        }
+      })
+      // Adicionar "Sem categoria" se houver itens com categoria vazia
+      const temSemCat = (data || []).some((item) => !item.categoria || !item.categoria.trim())
+      const listaCategorias = temSemCat 
+        ? Array.from(cats).sort().concat('Sem categoria')
+        : Array.from(cats).sort()
+      
+      setCategorias(listaCategorias)
+    } catch (err) {
+      console.error('Erro ao buscar categorias:', err)
+      toast.error('Erro ao carregar categorias')
+    }
+  }, [])
+
+  // Função para adicionar nova categoria
+  const adicionarCategoria = async () => {
+    const valor = newCategoriaRef.current?.current?.value?.trim()
+    if (!valor) return toast.error('Digite o nome da categoria')
+    
+    // Verificar se já existe
+    if (categorias.includes(valor)) return toast.error('Categoria já existe')
+    
+    try {
+      // Inserir um item "fantasma" com esta categoria para ela ficar disponível
+      const { error } = await supabase.from('estoque').insert({
+        tipo: 'produto',
+        nome: valor,
+        descricao: '',
+        categoria: valor,
+        valor: '',
+        quantidade: 0,
+        estoque_minimo: 5,
+        unidade_medida: 'un',
+        imagem_url: null,
+        ativo: true
+      })
+      
+      if (error) throw error
+      
+      // Recarregar categorias
+      await fetchCategorias()
+      newCategoriaRef.current?.current?.value = ''
+      toast.success('Categoria adicionada!')
+    } catch (err) {
+      console.error('Erro ao adicionar categoria:', err)
+      toast.error(err.message || 'Erro ao adicionar categoria')
+    }
+  }
+
+  // Função para excluir categoria
+  const excluirCategoria = async (catNome) => {
+    if (!window.confirm(`Excluir a categoria "${catNome}"?\nIsso removerá esta categoria dos itens.`)) return
+    
+    try {
+      // Atualizar itens que têm esta categoria para "Sem categoria"
+      await supabase.from('estoque').update({ categoria: 'Sem categoria' }).eq('categoria', catNome)
+      
+      // Recarregar categorias
+      await fetchCategorias()
+      toast.success('Categoria excluída!')
+    } catch (err) {
+      console.error('Erro ao excluir categoria:', err)
+      toast.error(err.message || 'Erro ao excluir categoria')
+    }
   }
 
   const filteredItems = useMemo(() => {
@@ -137,7 +202,8 @@ export default function Stock() {
       tipo: form.tipo,
       nome: form.nome.trim(),
       descricao: form.descricao.trim() || null,
-      categoria: form.categoria || 'Sem categoria',
+      // Usa categoria do select, ou se estiver vazio permite digitar nova
+      categoria: form.categoria || (form.categoriaDigitada || 'Sem categoria'),
       valor: Number(form.valor) || 0,
       quantidade: Number(form.quantidade) || 0,
       estoque_minimo: Number(form.estoque_minimo) || 5,
@@ -183,12 +249,22 @@ export default function Stock() {
 
   if (loading) return <div className="page-empty">Carregando estoque...</div>
 
+  // Função para abrir modal de categorias
+  const openCategoriesModal = () => {
+    setShowModalCategories(true)
+  }
+
   return (
     <div className="p-4 md:p-6">
       <PageHeader
         title="Estoque"
         description="Produtos e serviços em uma única base."
-        actions={<button className="btn btn-primary btn-md" type="button" onClick={openCreate}>+ Novo item</button>}
+        actions={
+        <>
+          <button className="btn btn-primary btn-md" type="button" onClick={openCreate}>+ Novo item</button>
+          <button className="btn btn-outline btn-md" type="button" onClick={openCategoriesModal}>📁 Categorias</button>
+        </>
+      }
       />
 
       <div className="panel" style={{ marginBottom: 20 }}>
@@ -298,14 +374,33 @@ export default function Stock() {
 
               <div className="form-group">
                 <label>Categoria</label>
-                <select className="form-select" value={form.categoria || 'Sem categoria'} onChange={(e) => setForm({ ...form, categoria: e.target.value })}>
-                  {CATEGORIAS_PREDEFINIDAS.map((cat) => (
+                <select className="form-select" value={form.categoria || ''} onChange={(e) => setForm({ ...form, categoria: e.target.value })}>
+                  {categorias.map((cat) => (
                     <option key={cat} value={cat}>{cat}</option>
                   ))}
+                  {form.tipo === 'produto' && (
+                    <option value="" key="novo" onClick={() => setCategoriaDigitada('')}>
+                      + Digitar nova categoria...
+                    </option>
+                  )}
+                  {categoriaDigitada && (
+                    <option value={categoriaDigitada} key="digitada">
+                      {categoriaDigitada}
+                    </option>
+                  )}
                 </select>
                 <small style={{ color: '#666', display: 'block', marginTop: '4px', fontSize: '12px' }}>
                   Esta categoria será usada para filtrar produtos no site público
                 </small>
+                {form.tipo === 'produto' && (
+                  <input
+                    type="text"
+                    value={categoriaDigitada}
+                    onChange={(e) => setCategoriaDigitada(e.target.value)}
+                    placeholder="Digite nome da categoria"
+                    style={{ marginLeft: 8, border: '1px solid #333', borderRadius: 4, padding: '2px 4px' }}
+                  />
+                )}
               </div>
 
               <div className="form-group">
@@ -413,4 +508,62 @@ export default function Stock() {
       )}
     </div>
   )
+  
+  // Modal de gerenciar categorias
+  {showModalCategories && (
+    <div className="modal-backdrop">
+      <div className="modal-panel" style={{ maxWidth: 600, maxHeight: '90vh', overflowY: 'auto' }}>
+        <div className="modal-header">
+          <h2 className="modal-title">Gerenciar Categorias</h2>
+          <button className="modal-close" type="button" onClick={() => setShowModalCategories(false)}>✕</button>
+        </div>
+        <div className="modal-body" style={{ maxHeight: '70vh', overflowY: 'auto', paddingRight: 16 }}>
+          <div style={{ marginBottom: 16 }}>
+            <h4>Categorias atuais</h4>
+            {categorias.length > 0 ? (
+              <ul style={{ listStyle: 'none', padding: 0 }}>
+                {categorias.map((cat) => (
+                  <li key={cat} style={{ marginBottom: 8, fontSize: 14 }}>
+                    {cat} 
+                    <button 
+                      style={{ marginLeft: 8, background: 'none', border: 'none', color: '#e74c3c', fontSize: 12, cursor: 'pointer' }}
+                      onClick={() => excluirCategoria(cat)}
+                    >
+                      Excluir
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p style={{ color: '#666', fontSize: 14, margin: 10 }}>Nenhuma categoria cadastrada ainda. Clique em "Adicionar nova" para criar a primeira.</p>
+            )}
+          </div>
+          
+          <div style={{ marginBottom: 16 }}>
+            <h4>Adicionar nova categoria</h4>
+            <input 
+              type="text" 
+              ref={newCategoriaRef}
+              placeholder="Ex: Peças, Serviços, Lubrificantes..."
+              style={{ width: '100%', padding: 12, border: '1px solid #333', borderRadius: 6, marginBottom: 12, fontSize: 14 }}
+            />
+            <button 
+              onClick={() => adicionarCategoria()}
+              style={{ 
+                padding: '8px 16px', 
+                backgroundColor: '#28a745', 
+                color: 'white', 
+                border: 'none', 
+                borderRadius: 6, 
+                cursor: 'pointer', 
+                fontWeight: '500'
+              }}
+            >
+              <span>Adicionar categoria</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )}
 }

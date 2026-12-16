@@ -524,7 +524,7 @@ export default function PublicMenu() {
             marginLeft: 'auto',      /* Centralizar horizontalmente */
             marginRight: 'auto',
             borderRadius: '12px',
-            boxShadow: '0 4px 12px rgba(0,0,10,0.3)'
+            boxShadow: '0 6px 20px rgba(0,0,0,0.5)' /* Sombra mais visível em fundo escuro */
           }}
         />
         <h1 style={{ color: 'white', fontSize: '32px', margin: 0, letterSpacing: '-0.5px' }}>SMOKE GARDEN</h1>
