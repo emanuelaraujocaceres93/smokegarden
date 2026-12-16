@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react'
+import React, { useCallback, useEffect, useMemo } from 'react'
 import { supabase } from '../../lib/supabase'
 import toast from 'react-hot-toast'
 import PageHeader from '../../components/ui/PageHeader'
@@ -21,7 +21,6 @@ const formatCurrency = (value) =>
 
 export default function Stock() {
   const fileInputRef = useRef(null)
-  const newCategoriaRef = useRef(null)
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
@@ -105,7 +104,7 @@ export default function Stock() {
       
       // Recarregar categorias
       await fetchCategorias()
-      newCategoriaRef.current?.current?.value = ''
+      setCategoriaDigitada('')
       toast.success('Categoria adicionada!')
     } catch (err) {
       console.error('Erro ao adicionar categoria:', err)
@@ -543,7 +542,6 @@ export default function Stock() {
             <h4>Adicionar nova categoria</h4>
             <input 
               type="text" 
-              ref={newCategoriaRef}
               placeholder="Ex: Peças, Serviços, Lubrificantes..."
               style={{ width: '100%', padding: 12, border: '1px solid #333', borderRadius: 6, marginBottom: 12, fontSize: 14 }}
             />
