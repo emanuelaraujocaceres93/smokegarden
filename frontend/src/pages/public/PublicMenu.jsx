@@ -450,8 +450,8 @@ export default function PublicMenu() {
   const categoriasUnicas = useMemo(() => {
     const cats = new Set();
     [...produtos, ...servicos].forEach((item) => {
-      const cat = item.categoria || 'Sem categoria';
-      if (cat && cat.trim()) cats.add(cat);
+      const cat = item.categoria;
+      if (cat && cat.trim() && cat !== 'Sem categoria') cats.add(cat);
     });
     return ['todos', ...Array.from(cats).sort()];
   }, [produtos, servicos]);
