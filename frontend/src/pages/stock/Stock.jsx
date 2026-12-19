@@ -1,4 +1,4 @@
-﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import toast from 'react-hot-toast'
 import PageHeader from '../../components/ui/PageHeader'
@@ -12,7 +12,6 @@ export default function Stock() {
   const [typeFilter, setTypeFilter] = useState('todos')
   const [categorias, setCategorias] = useState([])
   const [showModalCategories, setShowModalCategories] = useState(false)
-  const [categoriaDigitada, setCategoriaDigitada] = useState('')
 
   const fetchItems = useCallback(async () => {
     setLoading(true)
@@ -46,7 +45,7 @@ export default function Stock() {
       <PageHeader title="Estoque" actions={
         <>
           <button onClick={() => setShowModal(true)}>+ Novo item</button>
-          <button onClick={() => setShowModalCategories(true)}>ðŸ“ Categorias</button>
+          <button onClick={() => setShowModalCategories(true)}>📁 Categorias</button>
         </>
       } />
       
@@ -54,7 +53,7 @@ export default function Stock() {
 
       <table className="table">
         <thead>
-          <tr><th>Nome</th><th>Estoque</th><th>AÃ§Ãµes</th></tr>
+          <tr><th>Nome</th><th>Estoque</th><th>Ações</th></tr>
         </thead>
         <tbody>
           {filteredItems.map(item => (
@@ -74,7 +73,6 @@ export default function Stock() {
           <div className="modal-panel">
             <h2>{editing ? 'Editar' : 'Novo'}</h2>
             <button onClick={() => setShowModal(false)}>Fechar</button>
-            {/* O formulÃ¡rio completo pode ser adicionado aqui conforme necessÃ¡rio */}
           </div>
         </div>
       )}
