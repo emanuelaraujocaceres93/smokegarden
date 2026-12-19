@@ -9,6 +9,8 @@ export default function Stock() {
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [showModalCategories, setShowModalCategories] = useState(false)
+  const [editing, setEditing] = useState(null)
+  const [form, setForm] = useState({ nome: '', valor: '', quantidade: 0, categoria_id: '' })
   const [searchTerm, setSearchTerm] = useState('')
   const [categoriaDigitada, setCategoriaDigitada] = useState('')
 
@@ -28,54 +30,76 @@ export default function Stock() {
     fetchCategorias()
   }, [fetchItems, fetchCategorias])
 
-  const adicionarCategoria = async () => {
-    if (!categoriaDigitada.trim()) return toast.error('Digite o nome')
-    await supabase.from('categorias').insert([{ nome: categoriaDigitada.trim() }])
-    setCategoriaDigitada('')
-    fetchCategorias()
-  }
-
-  const excluirCategoria = async (id) => {
-    await supabase.from('categorias').delete().eq('id', id)
-    fetchCategorias()
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    const payload = { 
+        nome: form.nome, 
+        valor: Number(form.valor), 
+        quantidade: Number(form.quantidade), 
+        categoria_id: form.categoria_id || null 
+    }
+    
+    if (editing) await supabase.from('estoque').update(payload).eq('id', editing.id)
+    else await supabase.from('estoque').insert([payload])
+    
+    setShowModal(false)
+    fetchItems()
+    toast.success('Salvo com sucesso!')
   }
 
   return (
     <div className="p-4">
       <PageHeader title="Estoque" actions={
         <>
-          <button onClick={() => setShowModal(true)}>+ Novo item</button>
-          <button onClick={() => setShowModalCategories(true)}>?? Categorias</button>
+          <button className="btn btn-primary" onClick={() => { setEditing(null); setForm({nome:'', valor:'', quantidade:0, categoria_id:''}); setShowModal(true); }}>+ Novo item</button>
+          <button className="btn btn-outline" onClick={() => setShowModalCategories(true)}>?? Categorias</button>
         </>
       } />
       
       <input className="form-input" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder="Buscar..." />
-
       <table className="table">
-        <thead><tr><th>Nome</th><th>Estoque</th></tr></thead>
+        <thead><tr><th>Nome</th><th>Estoque</th><th>Ações</th></tr></thead>
         <tbody>
           {items.filter(i => i.nome.toLowerCase().includes(searchTerm.toLowerCase())).map(item => (
-            <tr key={item.id}><td>{item.nome}</td><td>{item.quantidade}</td></tr>
+            <tr key={item.id}>
+              <td>{item.nome}</td>
+              <td>{item.quantidade}</td>
+              <td><button onClick={() => { setEditing(item); setForm(item); setShowModal(true); }}>Editar</button></td>
+            </tr>
           ))}
         </tbody>
       </table>
 
+      {/* Modal de Produto */}
+      {showModal && (
+        <div className="modal-backdrop">
+          <div className="modal-panel" style={{background: '#222', padding: 20, borderRadius: 8}}>
+            <h2>{editing ? 'Editar' : 'Novo'}</h2>
+            <form onSubmit={handleSubmit}>
+              <input placeholder="Nome" value={form.nome} onChange={e => setForm({...form, nome: e.target.value})} />
+              <input placeholder="Valor" type="number" value={form.valor} onChange={e => setForm({...form, valor: e.target.value})} />
+              <input placeholder="Quantidade" type="number" value={form.quantidade} onChange={e => setForm({...form, quantidade: e.target.value})} />
+              <select value={form.categoria_id || ''} onChange={e => setForm({...form, categoria_id: e.target.value})}>
+                <option value="">Sem categoria</option>
+                {categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+              </select>
+              <button type="submit">Salvar</button>
+              <button type="button" onClick={() => setShowModal(false)}>Cancelar</button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Categorias */}
       {showModalCategories && (
-        <div className="modal-backdrop" style={{position: 'fixed', top:0, left:0, width:'100%', height:'100%', background:'rgba(0,0,0,0.5)', display:'flex', alignItems:'center', justifyContent:'center'}}>
-          <div className="modal-panel" style={{background: '#222', padding: 20, borderRadius: 8, width: 400}}>
-            <h2>Categorias</h2>
-            <button onClick={() => setShowModalCategories(false)}>Fechar</button>
+        <div className="modal-backdrop">
+          <div className="modal-panel" style={{background: '#222', padding: 20, borderRadius: 8}}>
+            <h2>Gerenciar Categorias</h2>
             <div className="modal-body">
-              {categorias.map(cat => (
-                <div key={cat.id} style={{display:'flex', justifyContent:'space-between', padding: 5}}>
-                  {cat.nome}
-                  <button onClick={() => excluirCategoria(cat.id)}>Excluir</button>
-                </div>
-              ))}
-              <div style={{marginTop: 20}}>
-                <input value={categoriaDigitada} onChange={e => setCategoriaDigitada(e.target.value)} placeholder="Nova categoria" />
-                <button onClick={adicionarCategoria}>Adicionar</button>
-              </div>
+              {categorias.map(cat => <div key={cat.id}>{cat.nome}</div>)}
+              <input value={categoriaDigitada} onChange={e => setCategoriaDigitada(e.target.value)} />
+              <button onClick={async () => { await supabase.from('categorias').insert({nome: categoriaDigitada}); fetchCategorias(); }}>Adicionar</button>
+              <button onClick={() => setShowModalCategories(false)}>Fechar</button>
             </div>
           </div>
         </div>
