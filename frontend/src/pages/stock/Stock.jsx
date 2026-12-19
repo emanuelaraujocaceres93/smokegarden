@@ -79,7 +79,7 @@ export default function Stock() {
 
   // Função para adicionar nova categoria
   const adicionarCategoria = async () => {
-    const valor = newCategoriaRef.current?.current?.value?.trim()
+    const valor = categoriaDigitada.trim()
     if (!valor) return toast.error('Digite o nome da categoria')
     
     // Verificar se já existe
