@@ -55,9 +55,6 @@ function DomainHandler({ children }) {
   }, []);
 
   // Se for domínio público, mostra APENAS o PublicMenu
-  if (isPublicDomain) {
-    return <PublicMenu />;
-  }
 
   // Domínio original (smokegarden.vercel.app) - app completo
   return children;
@@ -176,3 +173,5 @@ function App() {
 }
 
 export default App;
+
+
