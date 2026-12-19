@@ -1,26 +1,27 @@
-// frontend/src/App.jsx
-import React, { lazy, Suspense, useEffect } from 'react';
+ï»¿// frontend/src/App.jsx
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { setupErrorHandling } from './utils/errorLogger';
 import Login from './pages/auth/Login';
 import Layout from './components/Layout/Layout';
 import PublicMenu from './pages/public/PublicMenu';
 
+const Dashboard = lazy(() => import('./pages/dashboard/Dashboard'));
+const Stock = lazy(() => import('./pages/stock/Stock'));
+const Orcamentos = lazy(() => import('./pages/orcamentos/Orcamentos'));
+const Sales = lazy(() => import('./pages/sales/Sales'));
+
 function AppContent() {
   const { user, loading, logout } = useAuth();
-  const location = window.location;
-  const hostname = location.hostname;
+  const hostname = window.location.hostname;
   const isPublicDomain = ['www.smokegarden.com.br', 'smokegarden.com.br'].includes(hostname);
 
   if (loading) return null;
 
-  // Se for domínio público, força a exibição do menu público
   if (isPublicDomain) {
     return <PublicMenu />;
   }
 
-  // Se não está logado no domínio admin, mostra Login
   if (!user) {
     return <Login />;
   }
@@ -40,11 +41,6 @@ function AppContent() {
     </Layout>
   );
 }
-
-const Dashboard = lazy(() => import('./pages/dashboard/Dashboard'));
-const Stock = lazy(() => import('./pages/stock/Stock'));
-const Orcamentos = lazy(() => import('./pages/orcamentos/Orcamentos'));
-const Sales = lazy(() => import('./pages/sales/Sales'));
 
 function App() {
   return (
