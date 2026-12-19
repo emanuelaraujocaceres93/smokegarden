@@ -7,11 +7,11 @@ export default function Stock() {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
+  const [showModalCategories, setShowModalCategories] = useState(false)
   const [editing, setEditing] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
-  const [typeFilter, setTypeFilter] = useState('todos')
   const [categorias, setCategorias] = useState([])
-  const [showModalCategories, setShowModalCategories] = useState(false)
+  const [form, setForm] = useState({ nome: '', valor: '', quantidade: 0, categoria_id: '' })
 
   const fetchItems = useCallback(async () => {
     setLoading(true)
@@ -22,9 +22,8 @@ export default function Stock() {
   }, [])
 
   const fetchCategorias = useCallback(async () => {
-    const { data } = await supabase.from('estoque').select('categoria').not('categoria', 'is', null)
-    const cats = new Set((data || []).map(i => i.categoria).filter(Boolean))
-    setCategorias(Array.from(cats).sort())
+    const { data } = await supabase.from('categorias').select('*').order('nome')
+    setCategorias(data || [])
   }, [])
 
   useEffect(() => {
@@ -32,37 +31,42 @@ export default function Stock() {
     fetchCategorias()
   }, [fetchItems, fetchCategorias])
 
-  const filteredItems = useMemo(() => {
-    return items.filter(item => {
-      const matchesType = typeFilter === 'todos' || item.tipo === typeFilter
-      const matchesTerm = !searchTerm || item.nome.toLowerCase().includes(searchTerm.toLowerCase())
-      return matchesType && matchesTerm
-    })
-  }, [items, searchTerm, typeFilter])
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    const payload = { 
+        nome: form.nome, 
+        valor: Number(form.valor), 
+        quantidade: Number(form.quantidade), 
+        categoria_id: form.categoria_id || null 
+    }
+    
+    if (editing) await supabase.from('estoque').update(payload).eq('id', editing.id)
+    else await supabase.from('estoque').insert([payload])
+    
+    setShowModal(false)
+    fetchItems()
+    toast.success('Salvo!')
+  }
 
   return (
     <div className="p-4">
       <PageHeader title="Estoque" actions={
         <>
-          <button onClick={() => setShowModal(true)}>+ Novo item</button>
-          <button onClick={() => setShowModalCategories(true)}>📁 Categorias</button>
+          <button className="btn btn-primary" onClick={() => { setEditing(null); setForm({nome:'', valor:'', quantidade:0, categoria_id:''}); setShowModal(true); }}>+ Novo item</button>
+          <button className="btn btn-outline" onClick={() => setShowModalCategories(true)}>📁 Categorias</button>
         </>
       } />
       
       <input className="form-input" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder="Buscar..." />
-
+      
       <table className="table">
-        <thead>
-          <tr><th>Nome</th><th>Estoque</th><th>Ações</th></tr>
-        </thead>
+        <thead><tr><th>Nome</th><th>Estoque</th><th>Ações</th></tr></thead>
         <tbody>
-          {filteredItems.map(item => (
+          {items.filter(i => i.nome.toLowerCase().includes(searchTerm.toLowerCase())).map(item => (
             <tr key={item.id}>
               <td>{item.nome}</td>
               <td>{item.quantidade}</td>
-              <td>
-                <button onClick={() => { setEditing(item); setShowModal(true); }}>Editar</button>
-              </td>
+              <td><button onClick={() => { setEditing(item); setForm(item); setShowModal(true); }}>Editar</button></td>
             </tr>
           ))}
         </tbody>
@@ -70,22 +74,34 @@ export default function Stock() {
 
       {showModal && (
         <div className="modal-backdrop">
-          <div className="modal-panel">
-            <h2>{editing ? 'Editar' : 'Novo'}</h2>
-            <button onClick={() => setShowModal(false)}>Fechar</button>
+          <div className="modal-panel" style={{ background: '#222', padding: 20, borderRadius: 8, minWidth: '300px' }}>
+            <h2>{editing ? 'Editar item' : 'Novo item'}</h2>
+            <form onSubmit={handleSubmit}>
+              <input className="form-input" placeholder="Nome" value={form.nome} onChange={e => setForm({...form, nome: e.target.value})} required />
+              <input className="form-input" placeholder="Valor" type="number" value={form.valor} onChange={e => setForm({...form, valor: e.target.value})} />
+              <input className="form-input" placeholder="Quantidade" type="number" value={form.quantidade} onChange={e => setForm({...form, quantidade: e.target.value})} />
+              <select className="form-select" value={form.categoria_id || ''} onChange={e => setForm({...form, categoria_id: e.target.value})}>
+                <option value="">Sem categoria</option>
+                {categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+              </select>
+              <div style={{ marginTop: 20 }}>
+                <button type="submit" className="btn btn-primary">Salvar</button>
+                <button type="button" className="btn btn-secondary" onClick={() => setShowModal(false)}>Fechar</button>
+              </div>
+            </form>
           </div>
         </div>
       )}
 
       {showModalCategories && (
         <div className="modal-backdrop">
-          <div className="modal-panel">
-            <h2>Categorias</h2>
-            <button onClick={() => setShowModalCategories(false)}>Fechar</button>
+          <div className="modal-panel" style={{ background: '#222', padding: 20, borderRadius: 8, minWidth: '300px' }}>
+            <h2>Gerenciar Categorias</h2>
+            {categorias.map(cat => <div key={cat.id}>{cat.nome}</div>)}
+            <button className="btn btn-secondary" onClick={() => setShowModalCategories(false)}>Fechar</button>
           </div>
         </div>
       )}
     </div>
   )
 }
-
