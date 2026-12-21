@@ -290,26 +290,7 @@ export default function Orcamentos() {
               Gerencie propostas criadas a partir do estoque ou do site público.
             </p>
           </div>
-          <Link 
-            to="/orcamentos/novo" 
-            style={{ 
-              padding: '10px 16px', 
-              backgroundColor: '#2563eb', 
-              color: 'white', 
-              border: 'none', 
-              borderRadius: '8px', 
-              cursor: 'pointer', 
-              textDecoration: 'none', 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center',
-              gap: '8px',
-              fontSize: '14px',
-              width: isMobile ? '100%' : 'auto'
-            }}
-          >
-            <Plus size={16} /> Novo Orçamento
-          </Link>
+          <button onClick={() => window.location.href = "/orcamentos/novo"} style={{ padding: "10px 16px", backgroundColor: "#2563eb", color: "white", border: "none", borderRadius: "8px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontSize: "14px", width: isMobile ? "100%" : "auto" }}><Plus size={16} /> Novo Or�amento</button>
         </div>
       </div>
 
@@ -376,4 +357,5 @@ export default function Orcamentos() {
     </div>
   )
 }
+
 
