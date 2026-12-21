@@ -9,6 +9,24 @@
       "destination": "/index.html"
     }
   ],
+  "headers": [
+    {
+      "source": "/index.html",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+    },
+    {
+      "source": "/manifest.webmanifest",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+    },
+    {
+      "source": "/workbox-*.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
+    }
+  ],
   "env": {
     "VITE_SUPABASE_URL": "https://ghwcmdfyfncfpcsguaqz.supabase.co",
     "VITE_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdod2NtZGZ5Zm5jZnBjc2d1YXF6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkyMjc4MDYsImV4cCI6MjA5NDgwMzgwNn0.tsxfz_-lClevfByZHeJxiFeOn2CpgFgKek7YOInMqBo"
