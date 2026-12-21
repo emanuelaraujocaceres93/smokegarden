@@ -1,4 +1,3 @@
-// frontend/src/App.jsx
 import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -10,6 +9,7 @@ const Dashboard = lazy(() => import('./pages/dashboard/Dashboard'));
 const Stock = lazy(() => import('./pages/stock/Stock'));
 const Orcamentos = lazy(() => import('./pages/orcamentos/Orcamentos'));
 const NovoOrcamento = lazy(() => import('./pages/orcamentos/NovoOrcamento'));
+const OrcamentoDetalhes = lazy(() => import('./pages/orcamentos/OrcamentoDetalhes'));
 const Sales = lazy(() => import('./pages/sales/Sales'));
 
 const PageLoader = () => (
@@ -42,6 +42,7 @@ function AppContent() {
           <Route path="/estoque" element={<Stock />} />
           <Route path="/orcamentos" element={<Orcamentos />} />
           <Route path="/orcamentos/novo" element={<NovoOrcamento />} />
+          <Route path="/orcamentos/:id" element={<OrcamentoDetalhes />} />
           <Route path="/sales" element={<Sales />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
