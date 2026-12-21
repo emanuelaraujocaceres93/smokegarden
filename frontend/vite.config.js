@@ -10,7 +10,6 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['logo.jpeg', 'favicon.ico'],
-      cleanupOutdatedCaches: true,
       manifest: {
         name: 'Smoke Garden - Mecânica 2 Tempos',
         short_name: 'Smoke Garden',
@@ -29,6 +28,9 @@ export default defineConfig({
         ]
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/assets\//],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
@@ -55,7 +57,6 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: (id) => {
-          // Separar bibliotecas grandes em chunks menores
           if (id.includes('node_modules')) {
             if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
               return 'vendor-react'
