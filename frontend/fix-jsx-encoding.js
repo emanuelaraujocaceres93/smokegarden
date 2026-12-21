@@ -1,78 +1,93 @@
 #!/usr/bin/env node
 
-/**
- * Script para corrigir problemas de encoding UTF-8 nos arquivos JSX
- * Uso: node fix-jsx-encoding.js
- */
+const fs = require('fs');
+const path = require('path');
 
-import fs from 'fs';
-import path from 'path';
-
-// npm executa o script a partir da pasta frontend/, então cwd é a raiz do app
 const projectRoot = process.cwd();
 
-// Arquivos para corrigir (caminhos relativos a esta pasta frontend/)
-const filesToFix = [
-  'src/pages/dashboard/Dashboard.jsx',
-  'src/pages/accounts/Accounts.jsx'
-];
-
-let fixedCount = 0;
-
-filesToFix.forEach(relativePath => {
-  const fullPath = path.join(projectRoot, relativePath);
-
-  if (!fs.existsSync(fullPath)) {
-    console.log(`⊘ ${relativePath} - Arquivo não encontrado, pulando...`);
-    return;
+function walkDir(dir, files = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+      walkDir(full, files);
+    } else if (/\.(jsx|js)$/.test(entry.name)) {
+      files.push(full);
+    }
   }
+  return files;
+}
 
+const srcDir = path.join(projectRoot, 'src');
+if (!fs.existsSync(srcDir)) {
+  console.error('src/ não existe. Rode a partir de frontend/');
+  process.exit(1);
+}
+
+const filesToFix = walkDir(srcDir);
+const MOJIBAKE_PATTERNS = [/Ã§/g, /Ã£/g, /Ã©/g, /Ã¡/g, /Ã³/g, /Ãº/g, /Ã­/g, /Ãµ/g, /Ã¢/g, /Ãª/g, /Ã´/g, /Ã‡/g, /Ãƒ/g, /â€œ/g, /â€/g, /â€™/g, /â„¹/g, /âœ“/g, /ðŸ/g];
+
+function hasMojibake(content) {
+  return MOJIBAKE_PATTERNS.some(p => { p.lastIndex = 0; return p.test(content); });
+}
+
+let bomCount = 0, mojibakeCount = 0;
+
+filesToFix.forEach(fullPath => {
   try {
-    console.log(`\nProcessando: ${relativePath}`);
-
+    console.log(`Processando: ${path.relative(projectRoot, fullPath)}`);
     const buffer = fs.readFileSync(fullPath);
     let content = '';
+    let fixed = false;
+    let tipo = '';
 
     if (buffer[0] === 0xFF && buffer[1] === 0xFE) {
-      console.log('  Detectado: UTF-16 LE');
-      content = buffer.toString('utf16le');
+      console.log('  SKIP (UTF-16 LE)');
+      return;
     } else if (buffer[0] === 0xFE && buffer[1] === 0xFF) {
-      console.log('  Detectado: UTF-16 BE');
-      content = buffer.toString('utf16be');
+      console.log('  SKIP (UTF-16 BE)');
+      return;
     } else if (buffer[0] === 0xEF && buffer[1] === 0xBB && buffer[2] === 0xBF) {
-      console.log('  Detectado: UTF-8 com BOM');
       content = buffer.toString('utf8');
     } else {
-      console.log('  Detectado: UTF-8 normal');
       content = buffer.toString('utf8');
     }
 
     if (content.charCodeAt(0) === 0xFEFF) {
-      console.log('  Removendo BOM...');
       content = content.slice(1);
+      fixed = true;
+      tipo = 'BOM';
+      bomCount++;
     }
 
-    const currentContent = fs.readFileSync(fullPath, 'utf8');
-    if (currentContent === content) {
-      console.log('  ℹ Arquivo já está em UTF-8 correto');
-      return;
+    if (content.includes('\uFFFD')) {
+        const decoded = Buffer.from(content, 'latin1').toString('utf8');
+        if (!decoded.includes('\uFFFD')) { 
+            content = decoded; 
+            fixed = true; 
+            tipo = 'Latin1';
+            mojibakeCount++; 
+        }
+    } else if (hasMojibake(content)) {
+        const decoded = Buffer.from(content, 'latin1').toString('utf8');
+        if (!decoded.includes('\uFFFD') && decoded !== content && !hasMojibake(decoded)) {
+            content = decoded; 
+            fixed = true; 
+            tipo = 'Mojibake';
+            mojibakeCount++;
+        }
     }
 
-    fs.writeFileSync(fullPath, content, 'utf8');
-    console.log(`  ✓ Corrigido com sucesso!`);
-    fixedCount++;
+    if (fixed) {
+      fs.writeFileSync(fullPath, content, 'utf8');
+      console.log(`  CORRIGIDO (${tipo})`);
+    } else {
+      console.log('  OK');
+    }
 
   } catch (err) {
     console.error(`  ✗ ERRO: ${err.message}`);
   }
 });
 
-console.log(`\n${'─'.repeat(50)}`);
-console.log(`✓ Processamento completo!`);
-console.log(`  ${fixedCount} arquivo(s) corrigido(s)`);
-console.log(`${'─'.repeat(50)}\n`);
-
-if (fixedCount > 0) {
-  console.log('Agora você pode fazer o build normalmente com:\n');
-  console.log('  npm run build\n');
-}
+console.log(`\nProcessamento completo: ${bomCount} BOM, ${mojibakeCount} Mojibake corrigidos.`);
