@@ -1,4 +1,4 @@
-﻿// frontend/src/App.jsx
+// frontend/src/App.jsx
 import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -16,7 +16,7 @@ function AppContent() {
   const hostname = window.location.hostname;
   const isPublicDomain = ['www.smokegarden.com.br', 'smokegarden.com.br'].includes(hostname);
 
-  if (loading) return null;
+  if (loading) return <PageLoader />;
 
   if (isPublicDomain) {
     return <PublicMenu />;
