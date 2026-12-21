@@ -41,14 +41,25 @@ export default function OrcamentoDetalhes() {
   }, [id])
 
   async function carregarProdutos() {
+    console.log('=== CARREGANDO PRODUTOS DO ESTOQUE ===')
     try {
       const { data, error } = await supabase
         .from('estoque')
         .select('*')
         .order('nome', { ascending: true })
       
-      if (error) throw error
+      if (error) {
+        console.error('Erro ao buscar produtos:', error)
+        toast.error('Erro ao carregar produtos do estoque')
+        return
+      }
+      
+      console.log('Produtos encontrados:', data?.length || 0)
       setProdutos(data || [])
+      
+      if (data?.length === 0) {
+        toast.error('Nenhum produto cadastrado no estoque')
+      }
     } catch (error) {
       console.error('Erro:', error)
       toast.error('Erro ao carregar produtos')
@@ -113,7 +124,7 @@ export default function OrcamentoDetalhes() {
       if (produto) {
         item.produto_id = produto.id
         item.produto_nome = produto.nome || 'Produto'
-        item.preco_unitario = Number(produto.valor) || 0
+        item.preco_unitario = produto.preco_venda || produto.preco || 0
         item.quantidade = item.quantidade || 1
         item.preco_total = item.quantidade * item.preco_unitario
       }
@@ -140,7 +151,8 @@ export default function OrcamentoDetalhes() {
   }
 
   function calcularTotal() {
-    return itens.reduce((sum, item) => sum + (item.preco_total || 0), 0)
+    const total = itens.reduce((sum, item) => sum + (item.preco_total || 0), 0)
+    return total
   }
 
   async function salvarAlteracoes() {
@@ -233,6 +245,7 @@ export default function OrcamentoDetalhes() {
           <h1 style={{ color: 'white', fontSize: isMobile ? '24px' : '28px', margin: 0 }}>
             {editando ? 'Editar Orçamento' : 'Orçamento'} #{orcamento.numero_orcamento || orcamento.id?.slice(0, 8)}
           </h1>
+          <p style={{ color: '#888', margin: '5px 0 0' }}>Criado em {new Date(orcamento.data_criacao || orcamento.created_at).toLocaleString('pt-BR')}</p>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
           {!editando ? (
@@ -261,13 +274,28 @@ export default function OrcamentoDetalhes() {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 2fr', gap: '24px' }}>
+        {/* Informações do Cliente */}
         <div style={{ backgroundColor: '#2a2a2a', padding: '20px', borderRadius: '12px' }}>
           <h2 style={{ color: 'white', fontSize: '18px', marginBottom: '16px' }}>Cliente</h2>
           <p style={{ color: 'white' }}><strong>{cliente?.nome || orcamento.cliente_nome || 'Cliente avulso'}</strong></p>
+          {(cliente?.telefone || orcamento.cliente_telefone) && <p style={{ color: '#aaa' }}>{cliente?.telefone || orcamento.cliente_telefone}</p>}
+          {(cliente?.email || orcamento.cliente_email) && <p style={{ color: '#aaa' }}>{cliente?.email || orcamento.cliente_email}</p>}
+          {(cliente?.documento) && <p style={{ color: '#aaa' }}>{cliente.documento}</p>}
+          {orcamento.observacoes && (
+            <>
+              <h3 style={{ color: 'white', fontSize: '14px', marginTop: '16px', marginBottom: '8px' }}>Observações</h3>
+              <p style={{ color: '#aaa' }}>{orcamento.observacoes}</p>
+            </>
+          )}
+          <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #444' }}>
+            <p style={{ color: '#888', fontSize: '12px' }}>Origem: {orcamento.origem === 'publico' ? '🌐 Site' : '📋 Interno'}</p>
+            <p style={{ color: '#888', fontSize: '12px' }}>Status: {orcamento.status === 'aprovado' ? '✓ Aprovado' : '⏳ Pendente'}</p>
+          </div>
         </div>
 
+        {/* Itens do orçamento */}
         <div style={{ backgroundColor: '#2a2a2a', padding: '20px', borderRadius: '12px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
             <h2 style={{ color: 'white', fontSize: '18px', margin: 0 }}>Itens</h2>
             {editando && (
               <button onClick={adicionarItem} style={{ padding: '6px 12px', backgroundColor: '#2563eb', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}>
@@ -276,67 +304,133 @@ export default function OrcamentoDetalhes() {
             )}
           </div>
           
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid #333' }}>
-                <th style={{ padding: '12px', textAlign: 'left', color: '#aaa' }}>Item</th>
-                <th style={{ padding: '12px', textAlign: 'center', color: '#aaa' }}>Qtd</th>
-                <th style={{ padding: '12px', textAlign: 'right', color: '#aaa' }}>Unitário</th>
-                <th style={{ padding: '12px', textAlign: 'right', color: '#aaa' }}>Total</th>
-                {editando && <th style={{ padding: '12px', textAlign: 'center', color: '#aaa' }}>Ações</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {itens.map((item, index) => (
-                <tr key={item.id} style={{ borderBottom: '1px solid #333' }}>
-                  <td style={{ padding: '12px' }}>
-                    {editando ? (
-                      <select
-                        value={item.produto_id || ''}
-                        onChange={(e) => atualizarItem(index, 'produto_id', e.target.value)}
-                        style={{ width: '100%', padding: '8px', backgroundColor: '#1a1a1a', border: '1px solid #444', borderRadius: '4px', color: 'white' }}
-                      >
-                        <option value="">Selecione um produto</option>
-                        {produtos.map(p => (
-                          <option key={p.id} value={p.id}>
-                            {p.nome} - {formatCurrency(Number(p.valor) || 0)}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <span style={{ color: 'white' }}>{item.produto_nome}</span>
-                    )}
-                  </td>
-                  <td style={{ padding: '12px', textAlign: 'center' }}>
-                    {editando ? (
-                      <input
-                        type="number"
-                        value={item.quantidade}
-                        onChange={(e) => atualizarItem(index, 'quantidade', e.target.value)}
-                        min="0.001"
-                        style={{ width: '60px', padding: '4px', backgroundColor: '#1a1a1a', border: '1px solid #444', borderRadius: '4px', color: 'white' }}
-                      />
-                    ) : (
-                      <span style={{ color: 'white' }}>{item.quantidade}</span>
-                    )}
-                  </td>
-                  <td style={{ padding: '12px', textAlign: 'right', color: '#4ade80' }}>
-                    {formatCurrency(item.preco_unitario)}
-                  </td>
-                  <td style={{ padding: '12px', textAlign: 'right', color: 'white' }}>
-                    {formatCurrency(item.preco_total)}
-                  </td>
-                  {editando && (
-                    <td style={{ padding: '12px', textAlign: 'center' }}>
-                      <button onClick={() => removerItem(index)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer' }}>
-                        <Trash2 size={16} />
-                      </button>
+          {itens.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
+              {editando ? 'Clique em "Adicionar Item" para começar' : 'Nenhum item encontrado.'}
+            </div>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: isMobile ? '500px' : 'auto' }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #333' }}>
+                    <th style={{ padding: '12px', textAlign: 'left', color: '#aaa' }}>Item</th>
+                    <th style={{ padding: '12px', textAlign: 'center', color: '#aaa' }}>Qtd</th>
+                    <th style={{ padding: '12px', textAlign: 'right', color: '#aaa' }}>Unitário</th>
+                    <th style={{ padding: '12px', textAlign: 'right', color: '#aaa' }}>Total</th>
+                    {editando && <th style={{ padding: '12px', textAlign: 'center', color: '#aaa' }}></th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {itens.map((item, index) => (
+                    <tr key={item.id} style={{ borderBottom: '1px solid #333' }}>
+                      <td style={{ padding: '12px' }}>
+                        {editando ? (
+                          <select
+                            value={item.produto_id || ''}
+                            onChange={(e) => atualizarItem(index, 'produto_id', e.target.value)}
+                            style={{
+                              width: '100%',
+                              padding: '8px',
+                              backgroundColor: '#1a1a1a',
+                              border: '1px solid #444',
+                              borderRadius: '4px',
+                              color: 'white',
+                              fontSize: isMobile ? '12px' : '14px'
+                            }}
+                          >
+                            <option value="">Selecione um produto</option>
+                            {produtos.map(produto => (
+                              <option key={produto.id} value={produto.id}>
+                                {produto.nome} - {formatCurrency(produto.preco_venda || 0)}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span style={{ color: 'white' }}>{item.produto_nome}</span>
+                        )}
+                      </td>
+                      <td style={{ padding: '12px', textAlign: 'center' }}>
+                        {editando ? (
+                          <input
+                            type="number"
+                            value={item.quantidade}
+                            onChange={(e) => atualizarItem(index, 'quantidade', e.target.value)}
+                            min="0.001"
+                            step="0.001"
+                            style={{
+                              width: isMobile ? '60px' : '80px',
+                              padding: '8px',
+                              backgroundColor: '#1a1a1a',
+                              border: '1px solid #444',
+                              borderRadius: '4px',
+                              color: 'white',
+                              textAlign: 'center',
+                              fontSize: isMobile ? '12px' : '14px'
+                            }}
+                          />
+                        ) : (
+                          <span style={{ color: 'white' }}>{item.quantidade}</span>
+                        )}
+                      </td>
+                      <td style={{ padding: '12px', textAlign: 'right' }}>
+                        {editando ? (
+                          <input
+                            type="number"
+                            value={item.preco_unitario}
+                            onChange={(e) => atualizarItem(index, 'preco_unitario', e.target.value)}
+                            min="0"
+                            step="0.01"
+                            style={{
+                              width: isMobile ? '90px' : '120px',
+                              padding: '8px',
+                              backgroundColor: '#1a1a1a',
+                              border: '1px solid #444',
+                              borderRadius: '4px',
+                              color: 'white',
+                              textAlign: 'right',
+                              fontSize: isMobile ? '12px' : '14px'
+                            }}
+                          />
+                        ) : (
+                          <span style={{ color: '#4ade80' }}>{formatCurrency(item.preco_unitario)}</span>
+                        )}
+                      </td>
+                      <td style={{ padding: '12px', textAlign: 'right' }}>
+                        <span style={{ color: 'white', fontWeight: 'bold' }}>{formatCurrency(item.preco_total)}</span>
+                      </td>
+                      {editando && (
+                        <td style={{ padding: '12px', textAlign: 'center' }}>
+                          <button
+                            onClick={() => removerItem(index)}
+                            style={{
+                              background: 'none',
+                              border: 'none',
+                              color: '#ef4444',
+                              cursor: 'pointer',
+                              padding: '4px'
+                            }}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr style={{ borderTop: '2px solid #444' }}>
+                    <td colSpan={editando ? 3 : 3} style={{ padding: '12px', textAlign: 'right', color: 'white', fontWeight: 'bold', fontSize: '16px' }}>
+                      TOTAL
                     </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    <td style={{ padding: '12px', textAlign: 'right', color: '#4ade80', fontWeight: 'bold', fontSize: '18px' }}>
+                      {formatCurrency(calcularTotal())}
+                    </td>
+                    {editando && <td style={{ padding: '12px' }}></td>}
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          )}
         </div>
       </div>
     </div>
