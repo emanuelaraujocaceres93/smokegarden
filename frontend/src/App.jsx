@@ -11,6 +11,12 @@ const Stock = lazy(() => import('./pages/stock/Stock'));
 const Orcamentos = lazy(() => import('./pages/orcamentos/Orcamentos'));
 const Sales = lazy(() => import('./pages/sales/Sales'));
 
+const PageLoader = () => (
+  <div style={{ padding: '20px', textAlign: 'center', color: '#fff', backgroundColor: '#1a1a1a', minHeight: '100vh' }}>
+    Carregando sistema...
+  </div>
+);
+
 function AppContent() {
   const { user, loading, logout } = useAuth();
   const hostname = window.location.hostname;
@@ -28,7 +34,7 @@ function AppContent() {
 
   return (
     <Layout user={user} onLogout={logout}>
-      <Suspense fallback={<div>Carregando...</div>}>
+      <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<Dashboard />} />
