@@ -124,7 +124,7 @@ export default function OrcamentoDetalhes() {
       if (produto) {
         item.produto_id = produto.id
         item.produto_nome = produto.nome || 'Produto'
-        item.preco_unitario = produto.preco_venda || produto.preco || 0
+        item.preco_unitario = Number(produto.valor) || 0
         item.quantidade = item.quantidade || 1
         item.preco_total = item.quantidade * item.preco_unitario
       }
@@ -341,7 +341,7 @@ export default function OrcamentoDetalhes() {
                             <option value="">Selecione um produto</option>
                             {produtos.map(produto => (
                               <option key={produto.id} value={produto.id}>
-                                {produto.nome} - {formatCurrency(produto.preco_venda || 0)}
+                                {produto.nome} - {formatCurrency(Number(produto.valor) || 0)}
                               </option>
                             ))}
                           </select>
