@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+﻿import React, { useEffect, useState } from 'react'
 import { useNavigate, useParams, useLocation } from 'react-router-dom'
 import { ArrowLeft, Trash2, Edit2, Save, X, Plus } from 'lucide-react'
 import { supabase } from '../../lib/supabaseClient'
@@ -95,7 +95,7 @@ export default function OrcamentoDetalhes() {
       }
     } catch (error) {
       console.error('Erro:', error)
-      toast.error('Erro ao carregar orçamento')
+      toast.error('Erro ao carregar orÃ§amento')
     } finally {
       setLoading(false)
     }
@@ -124,7 +124,7 @@ export default function OrcamentoDetalhes() {
       if (produto) {
         item.produto_id = produto.id
         item.produto_nome = produto.nome || 'Produto'
-        item.preco_unitario = produto.preco_venda || produto.preco || 0
+        item.preco_unitario = Number(produto.valor) || 0
         item.quantidade = item.quantidade || 1
         item.preco_total = item.quantidade * item.preco_unitario
       }
@@ -203,14 +203,14 @@ export default function OrcamentoDetalhes() {
 
       if (insertError) throw insertError
 
-      toast.success('Orçamento atualizado com sucesso!')
+      toast.success('OrÃ§amento atualizado com sucesso!')
       setEditando(false)
       navigate(`/orcamentos/${id}`)
       carregarDados()
       
     } catch (error) {
       console.error('Erro ao salvar:', error)
-      toast.error('Erro ao salvar alterações: ' + error.message)
+      toast.error('Erro ao salvar alteraÃ§Ãµes: ' + error.message)
     } finally {
       setSalvando(false)
     }
@@ -223,17 +223,17 @@ export default function OrcamentoDetalhes() {
   }
 
   async function excluirOrcamento() {
-    if (!window.confirm('Excluir este orçamento?')) return
+    if (!window.confirm('Excluir este orÃ§amento?')) return
     const { error } = await supabase.from('orcamentos').delete().eq('id', id)
     if (error) toast.error(error.message)
     else {
-      toast.success('Orçamento excluído!')
+      toast.success('OrÃ§amento excluÃ­do!')
       navigate('/orcamentos')
     }
   }
 
-  if (loading) return <div style={{ textAlign: 'center', padding: '50px', color: '#ccc' }}>Carregando orçamento...</div>
-  if (!orcamento) return <div style={{ textAlign: 'center', padding: '50px', color: '#ccc' }}>Orçamento não encontrado.</div>
+  if (loading) return <div style={{ textAlign: 'center', padding: '50px', color: '#ccc' }}>Carregando orÃ§amento...</div>
+  if (!orcamento) return <div style={{ textAlign: 'center', padding: '50px', color: '#ccc' }}>OrÃ§amento nÃ£o encontrado.</div>
 
   return (
     <div style={{ padding: isMobile ? '12px' : '24px', backgroundColor: '#1a1a1a', minHeight: '100vh' }}>
@@ -243,7 +243,7 @@ export default function OrcamentoDetalhes() {
             <ArrowLeft size={16} /> Voltar
           </button>
           <h1 style={{ color: 'white', fontSize: isMobile ? '24px' : '28px', margin: 0 }}>
-            {editando ? 'Editar Orçamento' : 'Orçamento'} #{orcamento.numero_orcamento || orcamento.id?.slice(0, 8)}
+            {editando ? 'Editar OrÃ§amento' : 'OrÃ§amento'} #{orcamento.numero_orcamento || orcamento.id?.slice(0, 8)}
           </h1>
           <p style={{ color: '#888', margin: '5px 0 0' }}>Criado em {new Date(orcamento.data_criacao || orcamento.created_at).toLocaleString('pt-BR')}</p>
         </div>
@@ -274,7 +274,7 @@ export default function OrcamentoDetalhes() {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 2fr', gap: '24px' }}>
-        {/* Informações do Cliente */}
+        {/* InformaÃ§Ãµes do Cliente */}
         <div style={{ backgroundColor: '#2a2a2a', padding: '20px', borderRadius: '12px' }}>
           <h2 style={{ color: 'white', fontSize: '18px', marginBottom: '16px' }}>Cliente</h2>
           <p style={{ color: 'white' }}><strong>{cliente?.nome || orcamento.cliente_nome || 'Cliente avulso'}</strong></p>
@@ -283,17 +283,17 @@ export default function OrcamentoDetalhes() {
           {(cliente?.documento) && <p style={{ color: '#aaa' }}>{cliente.documento}</p>}
           {orcamento.observacoes && (
             <>
-              <h3 style={{ color: 'white', fontSize: '14px', marginTop: '16px', marginBottom: '8px' }}>Observações</h3>
+              <h3 style={{ color: 'white', fontSize: '14px', marginTop: '16px', marginBottom: '8px' }}>ObservaÃ§Ãµes</h3>
               <p style={{ color: '#aaa' }}>{orcamento.observacoes}</p>
             </>
           )}
           <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #444' }}>
-            <p style={{ color: '#888', fontSize: '12px' }}>Origem: {orcamento.origem === 'publico' ? '🌐 Site' : '📋 Interno'}</p>
-            <p style={{ color: '#888', fontSize: '12px' }}>Status: {orcamento.status === 'aprovado' ? '✓ Aprovado' : '⏳ Pendente'}</p>
+            <p style={{ color: '#888', fontSize: '12px' }}>Origem: {orcamento.origem === 'publico' ? 'ðŸŒ Site' : 'ðŸ“‹ Interno'}</p>
+            <p style={{ color: '#888', fontSize: '12px' }}>Status: {orcamento.status === 'aprovado' ? 'âœ“ Aprovado' : 'â³ Pendente'}</p>
           </div>
         </div>
 
-        {/* Itens do orçamento */}
+        {/* Itens do orÃ§amento */}
         <div style={{ backgroundColor: '#2a2a2a', padding: '20px', borderRadius: '12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
             <h2 style={{ color: 'white', fontSize: '18px', margin: 0 }}>Itens</h2>
@@ -306,7 +306,7 @@ export default function OrcamentoDetalhes() {
           
           {itens.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '40px', color: '#666' }}>
-              {editando ? 'Clique em "Adicionar Item" para começar' : 'Nenhum item encontrado.'}
+              {editando ? 'Clique em "Adicionar Item" para comeÃ§ar' : 'Nenhum item encontrado.'}
             </div>
           ) : (
             <div style={{ overflowX: 'auto' }}>
@@ -315,7 +315,7 @@ export default function OrcamentoDetalhes() {
                   <tr style={{ borderBottom: '1px solid #333' }}>
                     <th style={{ padding: '12px', textAlign: 'left', color: '#aaa' }}>Item</th>
                     <th style={{ padding: '12px', textAlign: 'center', color: '#aaa' }}>Qtd</th>
-                    <th style={{ padding: '12px', textAlign: 'right', color: '#aaa' }}>Unitário</th>
+                    <th style={{ padding: '12px', textAlign: 'right', color: '#aaa' }}>UnitÃ¡rio</th>
                     <th style={{ padding: '12px', textAlign: 'right', color: '#aaa' }}>Total</th>
                     {editando && <th style={{ padding: '12px', textAlign: 'center', color: '#aaa' }}></th>}
                   </tr>
@@ -341,7 +341,7 @@ export default function OrcamentoDetalhes() {
                             <option value="">Selecione um produto</option>
                             {produtos.map(produto => (
                               <option key={produto.id} value={produto.id}>
-                                {produto.nome} - {formatCurrency(produto.preco_venda || 0)}
+                                {produto.nome} - {formatCurrency(Number(produto.valor) || 0)}
                               </option>
                             ))}
                           </select>
