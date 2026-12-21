@@ -36,7 +36,7 @@ function AppContent() {
   return (
     <Layout user={user} onLogout={logout}>
       <Suspense fallback={<PageLoader />}>
-                <Routes>
+                        <Routes>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/estoque" element={<Stock />} />
           <Route path="/orcamentos" element={<Orcamentos />} />
@@ -62,4 +62,5 @@ function App() {
 }
 
 export default App;
+
 
