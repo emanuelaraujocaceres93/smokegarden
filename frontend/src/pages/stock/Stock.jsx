@@ -11,6 +11,7 @@ export default function Stock() {
   const [editing, setEditing] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [categorias, setCategorias] = useState([])
+  const [categoriaDigitada, setCategoriaDigitada] = useState('')
   const [form, setForm] = useState({ nome: '', valor: '', quantidade: 0, categoria_id: '' })
 
   const fetchItems = useCallback(async () => {
@@ -46,6 +47,21 @@ export default function Stock() {
     setShowModal(false)
     fetchItems()
     toast.success('Salvo!')
+  }
+
+  const adicionarCategoria = async () => {
+    if (!categoriaDigitada.trim()) return toast.error('Digite o nome')
+    await supabase.from('categorias').insert([{ nome: categoriaDigitada.trim() }])
+    setCategoriaDigitada('')
+    fetchCategorias()
+    toast.success('Categoria adicionada!')
+  }
+
+  const excluirCategoria = async (id) => {
+    if (!window.confirm('Excluir esta categoria?')) return
+    await supabase.from('categorias').delete().eq('id', id)
+    fetchCategorias()
+    toast.success('Removido!')
   }
 
   return (
@@ -97,13 +113,20 @@ export default function Stock() {
         <div className="modal-backdrop">
           <div className="modal-panel" style={{ background: '#222', padding: 20, borderRadius: 8, minWidth: '300px' }}>
             <h2>Gerenciar Categorias</h2>
-            {categorias.map(cat => <div key={cat.id}>{cat.nome}</div>)}
-            <button className="btn btn-secondary" onClick={() => setShowModalCategories(false)}>Fechar</button>
+            <div style={{ display: 'flex', gap: '8px', marginBottom: 15 }}>
+                <input className="form-input" value={categoriaDigitada} onChange={e => setCategoriaDigitada(e.target.value)} placeholder="Nova..." />
+                <button className="btn btn-primary" onClick={adicionarCategoria}>+</button>
+            </div>
+            {categorias.map(cat => (
+              <div key={cat.id} style={{ display: 'flex', justifyContent: 'space-between', padding: 5 }}>
+                {cat.nome}
+                <button className="btn btn-danger btn-sm" onClick={() => excluirCategoria(cat.id)}>🗑️</button>
+              </div>
+            ))}
+            <button className="btn btn-secondary" style={{ marginTop: 20 }} onClick={() => setShowModalCategories(false)}>Fechar</button>
           </div>
         </div>
       )}
     </div>
   )
 }
-
-
