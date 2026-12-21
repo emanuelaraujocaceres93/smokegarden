@@ -36,14 +36,14 @@ function AppContent() {
   return (
     <Layout user={user} onLogout={logout}>
       <Suspense fallback={<PageLoader />}>
-        <Routes>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                <Routes>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/estoque" element={<Stock />} />
           <Route path="/orcamentos" element={<Orcamentos />} />
           <Route path="/orcamentos/novo" element={<NovoOrcamento />} />
           <Route path="/orcamentos/:id" element={<OrcamentoDetalhes />} />
           <Route path="/sales" element={<Sales />} />
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </Suspense>
@@ -62,3 +62,4 @@ function App() {
 }
 
 export default App;
+
