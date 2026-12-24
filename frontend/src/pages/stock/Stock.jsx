@@ -11,7 +11,6 @@ export default function Stock() {
   const [editing, setEditing] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [categorias, setCategorias] = useState([])
-  const [categoriaDigitada, setCategoriaDigitada] = useState('')
   const [form, setForm] = useState({ nome: '', valor: '', quantidade: 0, categoria_id: '' })
 
   const fetchItems = useCallback(async () => {
@@ -38,11 +37,25 @@ export default function Stock() {
         nome: form.nome, 
         valor: Number(form.valor), 
         quantidade: Number(form.quantidade), 
-        categoria_id: form.categoria_id || null 
+        categoria_id: form.categoria_id || null,
+        tipo: 'produto',
+        ativo: true
     }
     
-    if (editing) await supabase.from('estoque').update(payload).eq('id', editing.id)
-    else await supabase.from('estoque').insert([payload])
+    let error
+    if (editing) {
+      const result = await supabase.from('estoque').update(payload).eq('id', editing.id)
+      error = result.error
+    } else {
+      const result = await supabase.from('estoque').insert([payload])
+      error = result.error
+    }
+    
+    if (error) {
+      console.error('Erro ao salvar item:', error)
+      toast.error(`Erro ao salvar: ${error.message || 'tente novamente'}`)
+      return
+    }
     
     setShowModal(false)
     fetchItems()
